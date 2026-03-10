@@ -365,7 +365,7 @@ class Delhommeau(AbstractGreenFunction):
 
         self.fortran_core.matrices.add_rankine_term_only(
                 collocation_points,  early_dot_product_normals,
-                mesh2.vertices,      mesh2.faces + 1,
+                mesh2.vertices,      mesh2.faces,
                 mesh2.faces_centers, mesh2.faces_normals,
                 mesh2.faces_areas,   mesh2.faces_radiuses,
                 *mesh2.quadrature_points,
@@ -486,7 +486,7 @@ class Delhommeau(AbstractGreenFunction):
         # Main call to Fortran code
         self.fortran_core.matrices.build_matrices(
             collocation_points,  early_dot_product_normals,
-            mesh2.vertices,      mesh2.faces + 1,
+            mesh2.vertices,      mesh2.faces,
             mesh2.faces_centers, mesh2.faces_normals,
             mesh2.faces_areas,   mesh2.faces_radiuses,
             *mesh2.quadrature_points,

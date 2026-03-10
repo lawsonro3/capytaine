@@ -1,0 +1,33 @@
+[workspace]
+name = "capytaine"
+version = "3.0.dev"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"]
+
+[dependencies]
+python = ">=3.9,<3.14"
+gfortran = "*"
+c-compiler = "*"
+fortran-compiler = "*"
+pkg-config = "*"
+ninja = "*"
+meson = ">=1.0.0"
+pip = "*"
+numpy = ">=1.20"
+scipy = "*"
+pandas = ">=1.3,<3"
+xarray = "*"
+rich = "*"
+git = "*"
+pybind11 = "*"
+
+[pypi-dependencies]
+meson-python = ">=0.13"
+charset-normalizer = "*"
+
+[activation]
+env.FC = "$CONDA_PREFIX/bin/gfortran"
+env.CC = "$CONDA_PREFIX/bin/clang"
+
+[tasks]
+build = { cmd = "pip install --no-build-isolation --editable ." }

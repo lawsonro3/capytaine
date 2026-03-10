@@ -78,7 +78,7 @@ def test_high_freq_vs_low_freq():
         )
         gf.fortran_core.matrices.build_matrices(
                 mesh.faces_centers, mesh.faces_normals,
-                mesh.vertices, mesh.faces + 1,
+                mesh.vertices, mesh.faces,
                 mesh.faces_centers, mesh.faces_normals,
                 mesh.faces_areas, mesh.faces_radiuses,
                 *mesh.quadrature_points,
