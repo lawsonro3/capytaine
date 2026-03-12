@@ -14,15 +14,15 @@ faces_examples = {
 @pytest.mark.parametrize("face_location", ["immersed", "free_surface"])
 def test_deep_water_asymptotics_of_wave_terms_low_freq(derivative_with_respect_to_first_variable, face_location):
     gf = cpt.Delhommeau()
-    gf_singularities_index = gf.gf_singularities_fortran_enum["low_freq"]
+    gf_singularities_index = gf._gf_singularities_enum["low_freq"]
     face = faces_examples[face_location]
     k = 1.0
     depth = 1000.0
-    s_inf, k_inf = gf.fortran_core.green_wave.integral_of_wave_part_infinite_depth(
+    s_inf, k_inf = gf._core.green_wave.integral_of_wave_part_infinite_depth(
         face.faces_centers[0, :], face.faces_centers[0, :], face.faces_areas[0], face.quadrature_points[0][0, :, :], face.quadrature_points[1][0],
         k, *gf.all_tabulation_parameters, gf_singularities_index, derivative_with_respect_to_first_variable
     )
-    s_finite, k_finite = gf.fortran_core.green_wave.integral_of_wave_parts_finite_depth(
+    s_finite, k_finite = gf._core.green_wave.integral_of_wave_parts_finite_depth(
         face.faces_centers[0, :], face.faces_centers[0, :], face.faces_areas[0], face.quadrature_points[0][0, :, :], face.quadrature_points[1][0],
         k, depth, *gf.all_tabulation_parameters, gf_singularities_index, derivative_with_respect_to_first_variable
     )
@@ -34,15 +34,15 @@ def test_deep_water_asymptotics_of_wave_terms_low_freq(derivative_with_respect_t
 @pytest.mark.parametrize("face_location", ["immersed"])
 def test_deep_water_asymptotics_of_wave_terms_high_freq(derivative_with_respect_to_first_variable, face_location):
     gf = cpt.Delhommeau()
-    gf_singularities_index = gf.gf_singularities_fortran_enum["high_freq"]
+    gf_singularities_index = gf._gf_singularities_enum["high_freq"]
     face = faces_examples[face_location]
     k = 1.0
     depth = 1000.0
-    s_inf, k_inf = gf.fortran_core.green_wave.integral_of_wave_part_infinite_depth(
+    s_inf, k_inf = gf._core.green_wave.integral_of_wave_part_infinite_depth(
         face.faces_centers[0, :], face.faces_centers[0, :], face.faces_areas[0], face.quadrature_points[0][0, :, :], face.quadrature_points[1][0],
         k, *gf.all_tabulation_parameters, gf_singularities_index, derivative_with_respect_to_first_variable
     )
-    s_finite, k_finite = gf.fortran_core.green_wave.integral_of_wave_parts_finite_depth(
+    s_finite, k_finite = gf._core.green_wave.integral_of_wave_parts_finite_depth(
         face.faces_centers[0, :], face.faces_centers[0, :], face.faces_areas[0], face.quadrature_points[0][0, :, :], face.quadrature_points[1][0],
         k, depth, *gf.all_tabulation_parameters, gf_singularities_index, derivative_with_respect_to_first_variable
     )
@@ -58,7 +58,7 @@ def test_deep_water_asymptotics_of_prony_decomposition(derivative_with_respect_t
     depth = 1000.0
     face = faces_examples[face_location]
     decomp = gf.find_best_exponential_decomposition(k*depth, method="python")
-    s_prony, k_prony = gf.fortran_core.green_wave.integral_of_prony_decomp_finite_depth(
+    s_prony, k_prony = gf._core.green_wave.integral_of_prony_decomp_finite_depth(
             face.faces_centers[0, :], face.vertices[face.faces[0, :], :], face.faces_centers[0, :], face.faces_normals[0, :], face.faces_areas[0], face.faces_radiuses[0],
             depth, decomp, derivative_with_respect_to_first_variable)
     np.testing.assert_allclose(s_prony, 0.0, atol=1e-3)
@@ -76,7 +76,7 @@ def test_high_freq_vs_low_freq():
         S, K = gf._init_matrices(
             (mesh.nb_faces, mesh.nb_faces), early_dot_product=True
         )
-        gf.fortran_core.matrices.build_matrices(
+        gf._core.matrices.build_matrices(
                 mesh.faces_centers, mesh.faces_normals,
                 mesh.vertices, mesh.faces,
                 mesh.faces_centers, mesh.faces_normals,
@@ -86,7 +86,7 @@ def test_high_freq_vs_low_freq():
                 *gf.all_tabulation_parameters,
                 gf.finite_depth_method_index, decomp,
                 gf.dispersion_relation_roots,
-                gf.gf_singularities_fortran_enum[gf_singularities],
+                gf._gf_singularities_enum[gf_singularities],
                 adjoint_double_layer,
                 S, K,
                 )
@@ -101,7 +101,7 @@ def test_high_freq_vs_low_freq():
 def test_infinite_frequency_prony_decomposition():
     gf = cpt.Delhommeau()
     with pytest.raises(NotImplementedError):
-        gf.find_best_exponential_decomposition(np.inf, method='fortran')
+        gf.find_best_exponential_decomposition(np.inf, method='native')
     gf.find_best_exponential_decomposition(np.inf, method='python')
 
 
@@ -139,7 +139,7 @@ def test_failure_for_low_kh():
     gf = cpt.Delhommeau()
 
     # Legacy method returning crappy value
-    gf.find_best_exponential_decomposition(0.10, method="fortran")
+    gf.find_best_exponential_decomposition(0.10, method="native")
 
     # Newer method fails properly
     from capytaine.green_functions.abstract_green_function import GreenFunctionEvaluationError
@@ -150,10 +150,10 @@ def test_failure_for_low_kh():
 
 
 @pytest.mark.xfail  # Find a way to pass parameters to find_best_exponential_decomposition to make sure they match
-def test_python_and_fortran_prony_decomposition_for_green_function():
+def test_python_and_native_prony_decomposition_for_green_function():
     gf = cpt.Delhommeau(finite_depth_prony_decomposition_method="python")
     decomp_default = gf.find_best_exponential_decomposition(1.0)
-    decomp_f = gf.find_best_exponential_decomposition(1.0, method="fortran")
+    decomp_f = gf.find_best_exponential_decomposition(1.0, method="native")
     decomp_p = gf.find_best_exponential_decomposition(1.0, method="python")
     assert np.allclose(decomp_default, decomp_p)
     assert np.allclose(decomp_p, decomp_f, rtol=0.2)
@@ -186,7 +186,7 @@ def test_fingreen3D_roots(omega, depth):
     from scipy.optimize import newton, brentq
     nk = 100
     omega2_over_g = omega**2/9.81
-    all_roots = cpt.FinGreen3D().fortran_core.green_wave.compute_dispersion_roots(nk, omega2_over_g, depth)
+    all_roots = cpt.FinGreen3D()._core.green_wave.compute_dispersion_roots(nk, omega2_over_g, depth)
     wavenumber = newton(lambda x: omega2_over_g - x*np.tanh(x*depth), omega2_over_g)
     assert np.isclose(wavenumber, all_roots[0], rtol=1e-3)
 

@@ -13,7 +13,7 @@ def nemoh2_solver():
             tabulation_nr=328, tabulation_nz=46,
             tabulation_grid_shape='legacy', tabulation_nb_integration_points=251,
             finite_depth_method="legacy",
-            finite_depth_prony_decomposition_method="fortran",
+            finite_depth_prony_decomposition_method="native",
             gf_singularities="high_freq",
             )
     solver = cpt.BEMSolver(green_function=gf)

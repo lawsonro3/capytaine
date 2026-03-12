@@ -21,12 +21,12 @@ def test_exportable_settings():
             tabulation_nr=10, tabulation_nz=10,
             tabulation_grid_shape="legacy",
             tabulation_nb_integration_points=50,
-            finite_depth_prony_decomposition_method="fortran"
+            finite_depth_prony_decomposition_method="native"
             )
     assert gf.exportable_settings['green_function'] == 'Delhommeau'
     assert gf.exportable_settings['tabulation_nb_integration_points'] == 50
     assert gf.exportable_settings['tabulation_grid_shape'] == "legacy"
-    assert gf.exportable_settings['finite_depth_prony_decomposition_method'] == 'fortran'
+    assert gf.exportable_settings['finite_depth_prony_decomposition_method'] == 'native'
 
     gf2 = cpt.XieDelhommeau()
     assert gf2.exportable_settings['green_function'] == 'XieDelhommeau'
@@ -38,14 +38,14 @@ def test_exportable_settings():
     solver = cpt.BEMSolver(engine=engine)
     assert solver.exportable_settings['green_function'] == 'Delhommeau'
     assert solver.exportable_settings['tabulation_nb_integration_points'] == 50
-    assert solver.exportable_settings['finite_depth_prony_decomposition_method'] == 'fortran'
+    assert solver.exportable_settings['finite_depth_prony_decomposition_method'] == 'native'
     assert solver.exportable_settings['engine'] == 'BasicMatrixEngine'
     assert solver.exportable_settings['linear_solver'] == 'lu_decomposition'
 
     solver = cpt.BEMSolver(green_function=gf)
     assert solver.exportable_settings['green_function'] == 'Delhommeau'
     assert solver.exportable_settings['tabulation_nb_integration_points'] == 50
-    assert solver.exportable_settings['finite_depth_prony_decomposition_method'] == 'fortran'
+    assert solver.exportable_settings['finite_depth_prony_decomposition_method'] == 'native'
 
 def test_cannot_define_gf_and_engine_in_solver():
     with pytest.raises(ValueError):

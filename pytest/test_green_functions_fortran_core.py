@@ -12,7 +12,7 @@ import capytaine as cpt
 #
 #     gf = cpt.Delhommeau()
 #     def E1(z):
-#         return np.exp(-z)*gf.fortran_core.delhommeau_integrals.exp_e1(z)
+#         return np.exp(-z)*gf._core.delhommeau_integrals.exp_e1(z)
 #
 #     assert np.isclose(E1(z), exp1(z), rtol=1e-3)
 
@@ -26,7 +26,7 @@ def test_infinite_depth_gf_singularities_variants():
     from scipy.special import j0
     gf = cpt.Delhommeau()
     def wave_part(*args):
-        return gf.fortran_core.green_wave.wave_part_infinite_depth(
+        return gf._core.green_wave.wave_part_infinite_depth(
                 *args[:3], *gf.all_tabulation_parameters, args[3])
     xi = np.array([0.0, 0.0, -0.5])
     xj = np.array([0.0, 1.0, -0.5])
@@ -46,11 +46,11 @@ def test_infinite_depth_gf_finite_differences(gf_singularities):
     # TODO: same in finite depth
     gf = cpt.Delhommeau(gf_singularities=gf_singularities)
     def wave_part(*args):
-        return gf.fortran_core.green_wave.wave_part_infinite_depth(
-                *args[:3], *gf.all_tabulation_parameters, gf.gf_singularities_fortran_enum[gf.gf_singularities])[0]
+        return gf._core.green_wave.wave_part_infinite_depth(
+                *args[:3], *gf.all_tabulation_parameters, gf._gf_singularities_enum[gf.gf_singularities])[0]
     def nabla_wave_part(*args):
-        return gf.fortran_core.green_wave.wave_part_infinite_depth(
-                *args[:3], *gf.all_tabulation_parameters, gf.gf_singularities_fortran_enum[gf.gf_singularities])[1]
+        return gf._core.green_wave.wave_part_infinite_depth(
+                *args[:3], *gf.all_tabulation_parameters, gf._gf_singularities_enum[gf.gf_singularities])[1]
     k = 1.0
     xi = np.array([0.0, 0.0, -0.5])
     xj = np.array([1.0, 1.0, -0.5])
@@ -69,8 +69,8 @@ def test_infinite_depth_gf_finite_differences(gf_singularities):
 def test_value_of_inf_depth_green_function_wave_part():
     gf = cpt.Delhommeau()
     def wave_part(*args):
-        return gf.fortran_core.green_wave.wave_part_infinite_depth(
-                *args[:3], *gf.all_tabulation_parameters, gf.fortran_core.constants.low_freq)
+        return gf._core.green_wave.wave_part_infinite_depth(
+                *args[:3], *gf.all_tabulation_parameters, gf._core.constants.low_freq)
     k = 1.0
     xi = np.array([0.0, 0.0, -0.5])
     xj = np.array([1.0, 1.0, -0.5])
@@ -90,11 +90,11 @@ def test_symmetry_of_the_green_function_infinite_depth(gf):
     k = 1.0
     xi = np.array([0.0, 0.0, -1.0])
     xj = np.array([1.0, 1.0, -2.0])
-    g1, dg1 = gf.fortran_core.green_wave.wave_part_infinite_depth(
-        xi, xj, k, *gf.all_tabulation_parameters, gf.gf_singularities_fortran_enum[gf.gf_singularities]
+    g1, dg1 = gf._core.green_wave.wave_part_infinite_depth(
+        xi, xj, k, *gf.all_tabulation_parameters, gf._gf_singularities_enum[gf.gf_singularities]
     )
-    g2, dg2 = gf.fortran_core.green_wave.wave_part_infinite_depth(
-        xj, xi, k, *gf.all_tabulation_parameters, gf.gf_singularities_fortran_enum[gf.gf_singularities]
+    g2, dg2 = gf._core.green_wave.wave_part_infinite_depth(
+        xj, xi, k, *gf.all_tabulation_parameters, gf._gf_singularities_enum[gf.gf_singularities]
     )
     assert g1 == pytest.approx(g2)
     assert dg1[0:2] == pytest.approx(-dg2[0:2])
@@ -189,7 +189,7 @@ def test_low_freq_with_rankine_part_singularities():
 
 
 def test_liangwunoblesse_wave_term():
-    core = cpt.LiangWuNoblesseGF().fortran_core
+    core = cpt.LiangWuNoblesseGF()._core
     gf, gf_r = core.liangwunoblessewaveterm.havelockgf(1.0, -1.0)
     re_gf, _, im_gf, re_gf_r, im_gf_r = core.delhommeau_integrals.numerical_integration(1.0, -1.0, 1000)
     assert gf == pytest.approx(- re_gf - im_gf*1j, rel=5e-2)

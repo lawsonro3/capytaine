@@ -6,17 +6,17 @@ import pytest
 import numpy as np
 import capytaine as cpt
 
-import capytaine.green_functions.Delhommeau_float64 as fortran_core
+import capytaine.green_functions.Delhommeau_float64 as _core
 
 # #----------------------------------------------------------------------------------#
 # gf = cpt.Delhommeau()
 #
-# legacy_grid = gf.fortran_core.constants.legacy_grid
-# scaled_nemoh3_grid = gf.fortran_core.constants.scaled_nemoh3_grid
+# legacy_grid = gf._core.constants.legacy_grid
+# scaled_nemoh3_grid = gf._core.constants.scaled_nemoh3_grid
 # '''
 #
 # for nr in [1000, 1500, 2000]:
-#     r_range = gf.fortran_core.delhommeau_integrals.default_r_spacing(nr, 100.0, 1)
+#     r_range = gf._core.delhommeau_integrals.default_r_spacing(nr, 100.0, 1)
 #     print(r_range[(r_range > 0.1) & (r_range < 1.0)])  # Print points between 0.1 and 1
 #
 # '''
@@ -26,7 +26,7 @@ import capytaine.green_functions.Delhommeau_float64 as fortran_core
 #     """Test default_z_spacing"""
 #
 #     nz = 124
-#     zRange = gf.fortran_core.delhommeau_integrals.default_z_spacing(nz, zmin, scaled_nemoh3_grid)
+#     zRange = gf._core.delhommeau_integrals.default_z_spacing(nz, zmin, scaled_nemoh3_grid)
 #
 #     dz = []
 #     for i in range(1,len(zRange)):
@@ -42,7 +42,7 @@ import capytaine.green_functions.Delhommeau_float64 as fortran_core
 # def test_green_functions_z_spacing_nz(nz):
 #     """Test default_z_spacing"""
 #     zmin = -251
-#     zRange = gf.fortran_core.delhommeau_integrals.default_z_spacing(nz,zmin, scaled_nemoh3_grid)
+#     zRange = gf._core.delhommeau_integrals.default_z_spacing(nz,zmin, scaled_nemoh3_grid)
 #
 #     dz = []
 #     for i in range(1,len(zRange)):
@@ -59,7 +59,7 @@ import capytaine.green_functions.Delhommeau_float64 as fortran_core
 #     """Test default_r_spacing legacy model"""
 #
 #     rmax = 4/3+abs(nr-32)/3
-#     rRange = gf.fortran_core.delhommeau_integrals.default_r_spacing(nr, rmax, legacy_grid)
+#     rRange = gf._core.delhommeau_integrals.default_r_spacing(nr, rmax, legacy_grid)
 #
 #     r_cal = []
 #     for i in range(1,nr+1):
@@ -76,7 +76,7 @@ import capytaine.green_functions.Delhommeau_float64 as fortran_core
 #     nr = 676
 #     c = 81
 #     r_logSpace = -np.log(10.0**(-10))/(c - 1.0)
-#     rRange = gf.fortran_core.delhommeau_integrals.default_r_spacing(nr, rmax, scaled_nemoh3_grid)
+#     rRange = gf._core.delhommeau_integrals.default_r_spacing(nr, rmax, scaled_nemoh3_grid)
 #
 #     r_cal = []
 #     for i in range(1,nr+1):
@@ -97,7 +97,7 @@ import capytaine.green_functions.Delhommeau_float64 as fortran_core
 #     c = round(nr/nr0*81)
 #     rmax = 100
 #     r_logSpace = -np.log(10.0**(-10))/(c - 1.0)
-#     rRange = gf.fortran_core.delhommeau_integrals.default_r_spacing(nr, rmax, scaled_nemoh3_grid)
+#     rRange = gf._core.delhommeau_integrals.default_r_spacing(nr, rmax, scaled_nemoh3_grid)
 #
 #     r_cal = []
 #     for i in range(1,nr+1):
@@ -110,31 +110,31 @@ import capytaine.green_functions.Delhommeau_float64 as fortran_core
 
 
 @pytest.mark.parametrize("params", [
-        (324, 100.0, fortran_core.constants.legacy_grid),
-        (676, 100.0, fortran_core.constants.scaled_nemoh3_grid),
-        (600, 120.0, fortran_core.constants.scaled_nemoh3_grid),
+        (324, 100.0, _core.constants.legacy_grid),
+        (676, 100.0, _core.constants.scaled_nemoh3_grid),
+        (600, 120.0, _core.constants.scaled_nemoh3_grid),
     ])
 def test_r_range_inversion(params):
     nr, rmax, grid_shape = params
-    r_range = fortran_core.delhommeau_integrals.default_r_spacing(nr, rmax, grid_shape)
+    r_range = _core.delhommeau_integrals.default_r_spacing(nr, rmax, grid_shape)
     assert np.all(r_range[:-1] < r_range[1:])  # Check that array is sorted and strictly monotone
-    indices = np.array([fortran_core.delhommeau_integrals.nearest_r_index(r, r_range, grid_shape) for r in r_range])
-    if grid_shape == fortran_core.constants.legacy_grid:
-        assert np.all(np.abs(indices - np.arange(1, nr+1)) <= 1)  # Legacy grid is a bit off, but we'll not fix it for now
+    indices = np.array([_core.delhommeau_integrals.nearest_r_index(r, r_range, grid_shape) for r in r_range])
+    if grid_shape == _core.constants.legacy_grid:
+        assert np.all(np.abs(indices - np.arange(0, nr)) <= 1)  # Legacy grid is a bit off, but we'll not fix it for now
     else:
-        assert np.all(np.abs(indices - np.arange(1, nr+1)) == 0)
+        assert np.all(np.abs(indices - np.arange(0, nr)) == 0)
 
 
 @pytest.mark.parametrize("params", [
-        (46, -16.0, fortran_core.constants.legacy_grid),
-        (372, -251.0, fortran_core.constants.scaled_nemoh3_grid),
+        (46, -16.0, _core.constants.legacy_grid),
+        (372, -251.0, _core.constants.scaled_nemoh3_grid),
     ])
 def test_z_range_inversion(params):
     nz, zmin, grid_shape = params
-    z_range = fortran_core.delhommeau_integrals.default_z_spacing(nz, zmin, grid_shape)
+    z_range = _core.delhommeau_integrals.default_z_spacing(nz, zmin, grid_shape)
     assert np.all(z_range[:-1] > z_range[1:])  # Check that array is sorted and strictly monotone
-    indices = np.array([fortran_core.delhommeau_integrals.nearest_z_index(z, z_range, grid_shape) for z in z_range])
-    if grid_shape == fortran_core.constants.legacy_grid:
-        assert np.all(np.abs(indices - np.arange(1, nz+1)) <= 1)
+    indices = np.array([_core.delhommeau_integrals.nearest_z_index(z, z_range, grid_shape) for z in z_range])
+    if grid_shape == _core.constants.legacy_grid:
+        assert np.all(np.abs(indices - np.arange(0, nz)) <= 1)
     else:
-        assert np.all(np.abs(indices - np.arange(1, nz+1)) == 0)
+        assert np.all(np.abs(indices - np.arange(0, nz)) == 0)
