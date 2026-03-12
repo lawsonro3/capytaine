@@ -1,5 +1,11 @@
-// matrices.cpp — translated from matrices.f90
-// Performance-critical BEM assembly with OpenMP
+// matrices.cpp
+// Performance-critical BEM influence-matrix assembly.
+//
+// The outer loop over panels (j) is parallelized with OpenMP using
+// dynamic scheduling.  For each (i, j) pair the full Green function
+// is assembled: Rankine + reflected Rankine + wave term + (optionally)
+// Prony decomposition + FinGreen3D.  Results are stored column-major
+// into the S and K matrices, scaled by -1/(4π).
 
 #include "matrices.hpp"
 #include "Green_Rankine.hpp"
@@ -111,6 +117,10 @@ void build_matrices(
     // Determine the row count for dot_product_normals
     int dpn_rows = adjoint_double_layer ? nb_collocation_points : nb_faces;
 
+    // The outer loop is over panels (j).  OpenMP dynamic scheduling
+    // balances load because nearby panels require the expensive exact
+    // Rankine formula while distant panels use the cheap one-point
+    // approximation.
     #pragma omp parallel for schedule(dynamic)
     for (int j = 0; j < nb_faces; j++) {
         // Extract face-j data (local to this thread)

@@ -1,8 +1,15 @@
 // Copyright (C) 2017-2024 Matthieu Ancellin
 // See LICENSE file at <https://github.com/capytaine/libDelhommeau>
 //
-// Green_wave.cpp — translated from Green_wave.f90
-// Orchestrates Green's function computation (infinite + finite depth)
+// Green_wave.cpp
+// Wave part of the free-surface Green function.
+//
+// This file orchestrates the computation of G_wave for both infinite
+// and finite depth.  The infinite-depth wave part is obtained either
+// from tabulated Delhommeau integrals or the Liang-Wu-Noblesse
+// analytical formula.  For finite depth, Delhommeau's method of images
+// combines four reflected infinite-depth problems plus a Prony-
+// decomposition correction, or alternatively the FinGreen3D library.
 
 #include "Green_wave.hpp"
 #include "Delhommeau_integrals.hpp"
@@ -19,6 +26,9 @@ namespace capytaine {
 // Helper: integral_of_singularity_on_free_surface
 // =====================================================================
 
+// Analytical formula for the self-interaction term when the collocation
+// point lies on the free surface (r ≈ 0, z ≈ 0).  The logarithmic
+// singularity of the Green function is integrated analytically.
 template <typename Real>
 static void integral_of_singularity_on_free_surface(
     Real face_area, Real wavenumber,
@@ -191,6 +201,8 @@ void integral_of_wave_part_infinite_depth(
 // Helper functions for finite depth symmetries
 // =====================================================================
 
+// Reflect a point through the sea bottom at the given depth:
+// x_sym = (x, y, -z - 2h)
 template <typename Real>
 static void sea_bottom_symmetric_of_point(const Real* x, Real depth, Real* x_sym) {
     x_sym[0] = x[0];

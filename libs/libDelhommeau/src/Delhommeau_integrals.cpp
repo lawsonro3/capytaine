@@ -1,7 +1,10 @@
 // Copyright (C) 2017-2024 Matthieu Ancellin
 // See LICENSE file at <https://github.com/capytaine/libDelhommeau>
 //
-// Delhommeau_integrals.cpp — translated from Delhommeau_integrals.f90
+// Delhommeau_integrals.cpp
+// Numerical integration via Simpson's rule, asymptotic approximations,
+// tabulation construction, and bi-quadratic Lagrange interpolation
+// for the five Delhommeau integrals (Z₁ Re/Im, Z₂ Re/Im, Z₃).
 
 #include "Delhommeau_integrals.hpp"
 #include <cmath>
@@ -11,8 +14,10 @@
 
 namespace capytaine {
 
-// Helper: exp(z)·E1(z) approximation (see p.367 of Delhommeau's thesis)
-// Computed in single precision following the Fortran code.
+// Helper: compute exp(z)·E₁(z) via rational approximations.
+// Four regions of the complex plane are handled separately
+// (see Delhommeau's thesis, p.367-369).
+// Computed in single precision following the original Nemoh code.
 template <typename Real>
 static std::complex<Real> exp_e1(std::complex<Real> zz) {
     using std::complex;
@@ -226,7 +231,9 @@ void default_z_spacing(
 
 // =====================================================================
 
-// Helper for Lagrange interpolation: basis polynomial
+// Lagrange basis polynomial for 3-point interpolation.
+// Returns the value of the basis function through point (u3, 1)
+// that vanishes at u1 and u2, evaluated at xu.
 template <typename Real>
 static inline Real pl2(Real u1, Real u2, Real u3, Real xu) {
     return ((xu - u1) * (xu - u2)) / ((u3 - u1) * (u3 - u2));

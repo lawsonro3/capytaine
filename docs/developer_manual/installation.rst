@@ -9,7 +9,7 @@ Please open an issue on Github if you need help.
 
 Previous versions of this documentation recommended the use of Conda_ (or Mamba_) to develop Capytaine.
 This is not really necessary on Linux, where it might be simpler and faster to use a PyPI-based workflow.
-Conda might nonetheless be useful on Windows in order to install development tools such as `git`, `just` or `gfortran`.
+Conda might nonetheless be useful on Windows in order to install development tools such as `git`, `just` or a C++ compiler.
 
 .. _Conda: https://conda.io
 .. _Mamba: https://mamba.readthedocs.io/en/latest/
@@ -22,10 +22,10 @@ As of February 2025, the build backend used by Capytaine since version 2.0 (meso
 
 .. _meson-python: https://mesonbuild.com/meson-python/index.html
 
-You might need to have Python installed as well as common development tools such as ``git``, ``gfortran`` and ``just``.
+You might need to have Python installed as well as common development tools such as ``git``, a C++ compiler (``g++`` or ``clang++``) and ``just``.
 On Ubuntu or Debian, this can be done with::
 
-    sudo apt install python3 python3-pip python3-venv python-is-python3 git gfortran just
+    sudo apt install python3 python3-pip python3-venv python-is-python3 git g++ just
 
 Not that ``just`` is only available in this way in recent versions of Ubuntu (24.04 and newer) and Debian (13 and newer).
 
@@ -90,73 +90,46 @@ Then the source code can be downloaded using ``git`` with::
 
 Alternatively, the source code can be directly downloaded from Github web interface.
 
-Several options are available to get a Fortran compiler.
+Several options are available to get a C++ compiler.
 Please choose below the most relevant to your case.
 
 .. tabs::
    .. tab:: Linux or WSL
 
-       You can install ``gfortran`` with the package
+       You can install ``g++`` with the package
        manager of your distribution. For instance on Debian or Ubuntu::
 
-           sudo apt install gfortran
+           sudo apt install g++
 
-       Alternatively, ``gfortran`` is also available from the ``conda-forge``
+       Alternatively, a C++ compiler is also available from the ``conda-forge``
        channel of the Conda package repository::
 
-           conda install -c conda-forge gfortran
+           conda install -c conda-forge cxx-compiler
 
 
    .. tab:: macOS
 
-       You can install ``gfortran`` via `Homebrew`_::
+       The default ``clang++`` from Xcode Command Line Tools is sufficient::
 
-           brew install gcc
+           xcode-select --install
 
-       Make sure that the compilers installed by Homebrew are in you path (e.g.,
-       :code:`which gcc`); this can be accomplished by adding the relevant
-       directories to your path::
-
-           export PATH="/usr/local/bin:$PATH"
-
-       or through the use of aliases, e.g.,::
-
-           alias gcc=/usr/local/bin/gcc-10
-
-   .. _`Homebrew`: https://brew.sh
+       Make sure that the compiler is in your path (e.g.,
+       :code:`which clang++`).
 
 
-   .. tab:: Windows (GFortran)
+   .. tab:: Windows (MSVC)
 
-      The GNU toolchain, including ``gfortran`` can be installed with the help of ``conda``::
-
-           conda install -c conda-forge m2w64-toolchain
-
-
-   .. tab:: Windows (Intel)
-
-       Microsoft Visual Studio is required for linking the Fortran binaries
+      Install Microsoft Visual Studio with C++ support:
 
            * https://visualstudio.microsoft.com/downloads/
            * During installation check the box to include :code:`Desktop development with C++`
 
-       Intel oneAPI HPC toolkit is required for compiling the Fortran binaries (you do not need the base kit)
+      Alternatively, the MSVC toolchain can be installed via ``conda``::
 
-           * https://www.intel.com/content/www/us/en/developer/tools/oneapi/hpc-toolkit-download.html
-           * Install to the default file location
-
-       Create a ``LIB`` environment variable to point towards the intel directory for compiler ``.lib`` files
-
-           * If oneAPI is installed to the default location, assign the LIB user variable a value of::
-
-               C:\Program Files (x86)\Intel\oneAPI\compiler\2022.1.0\windows\compiler\lib\intel64_win
-
-           * If oneAPI is installed to a different location then adjust the path above as necessary
-
-       Test if your Fortran compiler was installed correctly by entering :code:`ifort` on your command line
+           conda install -c conda-forge cxx-compiler
 
 
-Once you have a Fortran compiler installed, the same instructions as above can be used to install the Python dependencies of Capytaine::
+Once you have a C++ compiler installed, the same instructions as above can be used to install the Python dependencies of Capytaine::
 
     pip install --group editable_install
 

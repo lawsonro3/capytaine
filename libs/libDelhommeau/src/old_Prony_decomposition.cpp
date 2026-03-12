@@ -1,9 +1,22 @@
 // Copyright (C) 2017-2024 Matthieu Ancellin
 // See LICENSE file at <https://github.com/capytaine/libDelhommeau>
 //
-// old_Prony_decomposition.cpp — translated from old_Prony_decomposition.f90
-// NOTE: Unlike most of the rest of the C++ code, internal computations use single precision
-// to match the Fortran original. The template parameter controls the output precision.
+// old_Prony_decomposition.cpp
+// Legacy Prony decomposition for the finite-depth Green function,
+// translated from the Nemoh Fortran code.
+//
+// Internal computations use single precision (float) to match the
+// original Fortran behaviour.  The template parameter controls only
+// the output precision.
+//
+// Key internal functions:
+//   FF      — evaluates F₂(K), eq. (3.47) of Delhommeau's thesis
+//   HOUSRS  — Householder QR least-squares solver
+//   SPQFB   — quadratic factor extraction from a polynomial
+//   SPRBM   — polynomial root finder (iterative quadratic extraction)
+//   MCAS    — compute Prony amplitudes by least squares
+//   EXPORS  — full Prony pipeline: tabulate → polynomial → roots → amplitudes
+//   lisc    — public entry point: adaptive loop increasing nexp until convergence
 
 #include "old_Prony_decomposition.hpp"
 #include <cmath>
@@ -16,7 +29,10 @@ namespace capytaine {
 static const int NEXR = 31;
 static const int NMAX = 4 * (NEXR - 1);
 
-// FF: function F_2(K) from eq. (3.47) of Delhommeau's thesis
+// FF: evaluate the finite-depth correction function F₂(K)
+// (eq. 3.47 of Delhommeau's thesis).
+// Near the singularity at K = M0, a 3-point Lagrange interpolation
+// is used to avoid division by zero.
 static float FF(float K, float K0, float M0) {
     float COEF = (M0 + K0) * (M0 + K0) / (M0 * M0 - K0 * K0 + K0);
     float TOL = std::max(0.1f, 0.1f * M0);
@@ -37,7 +53,8 @@ static float FF(float K, float K0, float M0) {
     }
 }
 
-// HOUSRS: least-square solver via Householder QR
+// HOUSRS: solve an over-determined linear system using Householder QR
+// factorization.  The right-hand side is stored in column NCC of A.
 static void HOUSRS(float A[][NEXR + 1], int nmax_rows, int NL, int NCC) {
     const int NS = 1;
     (void)nmax_rows;
@@ -77,7 +94,9 @@ static void HOUSRS(float A[][NEXR + 1], int nmax_rows, int NL, int NCC) {
     }
 }
 
-// SPQFB: quadratic factor extraction
+// SPQFB: extract a quadratic factor (x² + Q1·x + Q2) from polynomial C[]
+// using an iterative Newton-like refinement.  Returns the factor in Q[0..1]
+// and the remainder in Q[2..3].  IER indicates convergence status.
 static void SPQFB(float C[], int IC, float Q[], int LIM, int& IER) {
     float H = 0.0f, HH = 0.0f;
     IER = 0;
@@ -220,7 +239,8 @@ label_44:
     return;
 }
 
-// SPRBM: polynomial root finder
+// SPRBM: find all roots of the polynomial C[] by iteratively extracting
+// quadratic factors.  Real parts are returned in RR[], imaginary in RC[].
 static void SPRBM(float C[], int IC, float RR[], float RC[]) {
     float POL[NEXR];
     float EPS = 1.0e-6f;
@@ -365,7 +385,8 @@ static void SPRBM(float C[], int IC, float RR[], float RC[]) {
     RC[IR] = 0.0f;
 }
 
-// MCAS: compute AR as least-square solution
+// MCAS: compute Prony amplitudes AR[] given the rates AMBDA[] by
+// solving a least-squares problem via Householder QR.
 static void MCAS(float AMBDA[], float XT[], float YT[], int NPP, float AR[], int NEXP) {
     float A[NMAX][NEXR + 1];
     std::memset(A, 0, sizeof(A));
@@ -397,7 +418,12 @@ static void MCAS(float AMBDA[], float XT[], float YT[], int NPP, float AR[], int
     for (int I = 0; I < NEXP; I++) AR[I] = A2[I][NEXP];
 }
 
-// EXPORS: compute AMBDA and AR from tabulated data using Prony's method
+// EXPORS: full Prony pipeline.
+// 1. Build an over-determined system from the tabulated values YT[]
+// 2. Solve via Householder QR to get polynomial coefficients
+// 3. Find roots of the polynomial (exponential rates λₖ)
+// 4. Filter to keep only real roots in (-20, 0]
+// 5. Compute amplitudes aₖ by least squares (MCAS)
 static void EXPORS(float XT[], float YT[], int& NM) {
     float AMBDA[NEXR], AR_local[NEXR];
     float SC[NEXR], VR[NEXR], VC[NEXR];

@@ -1,7 +1,14 @@
 // Copyright (C) 2017-2024 Matthieu Ancellin
 // See LICENSE file at <https://github.com/capytaine/libDelhommeau>
 //
-// Green_Rankine.cpp — translated from Green_Rankine.f90
+// Green_Rankine.cpp
+// Exact and approximate panel integrals of the Rankine (1/r) kernel.
+//
+// The exact formula integrates 1/|x-ξ| over each edge of the
+// quadrilateral panel using a solid-angle decomposition
+// (contour integral method from Delhommeau's thesis, Chapter 2).
+// For distant panels (distance > 7 × panel radius), the cheaper
+// one-point approximation (area / distance) is used instead.
 
 #include "Green_Rankine.hpp"
 #include <cmath>

@@ -1,14 +1,20 @@
 // Copyright (C) 2017-2024 Matthieu Ancellin
 // See LICENSE file at <https://github.com/capytaine/libDelhommeau>
 //
-// python_bindings.cpp — pybind11 module exposing the C++ computational core
+// python_bindings.cpp — pybind11 module exposing the C++ computational core.
 //
-// Two extension modules are generated via pybind11 macros:
-//   Delhommeau_float64  (double precision)
-//   Delhommeau_float32  (single precision)
+// This file is compiled twice (via meson.build preprocessor defines) to
+// produce two extension modules:
+//   Delhommeau_float64  (double precision, PRECISION_TYPE=double)
+//   Delhommeau_float32  (single precision, PRECISION_TYPE=float)
 //
-// This file is compiled twice with different -DMODULE_NAME and -DPRECISION_TYPE
-// preprocessor definitions (set in meson.build).
+// Each module exposes submodules:
+//   constants               — numerical and method-selection enum values
+//   delhommeau_integrals    — tabulation construction and lookup
+//   old_prony_decomposition — legacy Prony decomposition (lisc)
+//   matrices                — BEM matrix assembly (build_matrices, etc.)
+//   green_wave              — wave part evaluation routines
+//   liangwunoblessewaveterm — Liang-Wu-Noblesse Havelock GF
 
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
@@ -93,15 +99,13 @@ PYBIND11_MODULE(MODULE_NAME, m) {
 
     delhommeau_integrals.def("nearest_r_index",
         [](Real r, py::array_t<Real, py::array::f_style | py::array::forcecast> r_range, int grid_shape) {
-            // Returns 1-based index to match Fortran convention expected by tests
-            return capytaine::nearest_r_index<Real>(r, r_range.data(), static_cast<int>(r_range.size()), grid_shape) + 1;
+            return capytaine::nearest_r_index<Real>(r, r_range.data(), static_cast<int>(r_range.size()), grid_shape);
         },
         py::arg("r"), py::arg("r_range"), py::arg("grid_shape"));
 
     delhommeau_integrals.def("nearest_z_index",
         [](Real z, py::array_t<Real, py::array::f_style | py::array::forcecast> z_range, int grid_shape) {
-            // Returns 1-based index to match Fortran convention expected by tests
-            return capytaine::nearest_z_index<Real>(z, z_range.data(), static_cast<int>(z_range.size()), grid_shape) + 1;
+            return capytaine::nearest_z_index<Real>(z, z_range.data(), static_cast<int>(z_range.size()), grid_shape);
         },
         py::arg("z"), py::arg("z_range"), py::arg("grid_shape"));
 

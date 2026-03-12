@@ -14,6 +14,12 @@ New in version 3.0 (2026-??-??)
 Major changes
 ~~~~~~~~~~~~~
 
+* **Breaking** The Fortran (f2py) computational core has been replaced with
+  a C++ (pybind11) implementation. No Fortran compiler is needed to build
+  Capytaine — only a C++17 compiler (system default or conda ``cxx-compiler``).
+  The ``'fortran'`` method name for the Prony decomposition is deprecated in
+  favor of ``'native'``.
+
 * Add :class:`~capytaine.bodies.multibodies.Multibody` meant to represent a
   multibody system. For hydrodynamics, this is equivalent to the previous
   behavior of coalescing bodies together. For hydrostatics, the new class
