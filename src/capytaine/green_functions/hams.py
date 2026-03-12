@@ -6,18 +6,18 @@ from capytaine.green_functions.abstract_green_function import AbstractGreenFunct
 
 
 class LiangWuNoblesseGF(AbstractGreenFunction):
-    """Wrapper for the Fortran implementation of the infinite depth Green function of [Liang, Wu, Noblesse, 2018].
+    """Wrapper for the C++ implementation of the infinite depth Green function of [Liang, Wu, Noblesse, 2018].
 
     Uses the same implementation as Delhommeau() for the Rankine and reflected Rankine terms.
 
     """
     floating_point_precision = "float64"
 
-    fortran_core = import_module("capytaine.green_functions.Delhommeau_float64")
-    tabulation_grid_shape_index = fortran_core.constants.liang_wu_noblesse
+    _core = import_module("capytaine.green_functions.Delhommeau_float64")
+    tabulation_grid_shape_index = _core.constants.liang_wu_noblesse
     exportable_settings = {'green_function': "LiangWuNoblesseGF"}
 
-    # Dummy arrays that won't actually be used by the fortran code.
+    # Dummy arrays that won't actually be used by the C++ core.
     prony_decomposition = np.zeros((1, 1))
     dispersion_relation_roots = np.empty(1)
     finite_depth_method_index = -9999
@@ -47,9 +47,9 @@ class LiangWuNoblesseGF(AbstractGreenFunction):
             raise NotImplementedError("LiangWuNoblesseGF() is only implemented for infinite depth with a free surface")
 
         if wavenumber == np.inf:
-            gf_singularities_index = self.fortran_core.constants.high_freq
+            gf_singularities_index = self._core.constants.high_freq
         else:
-            gf_singularities_index = self.fortran_core.constants.low_freq
+            gf_singularities_index = self._core.constants.low_freq
 
         collocation_points, early_dot_product_normals = \
                 self._get_colocation_points_and_normals(mesh1, mesh2, adjoint_double_layer)
@@ -58,7 +58,7 @@ class LiangWuNoblesseGF(AbstractGreenFunction):
             (collocation_points.shape[0], mesh2.nb_faces), early_dot_product=early_dot_product
         )
 
-        self.fortran_core.matrices.build_matrices(
+        self._core.matrices.build_matrices(
             collocation_points,  early_dot_product_normals,
             mesh2.vertices,      mesh2.faces,
             mesh2.faces_centers, mesh2.faces_normals,
@@ -73,7 +73,7 @@ class LiangWuNoblesseGF(AbstractGreenFunction):
         )
 
         if diagonal_term_in_double_layer:
-            self.fortran_core.matrices.add_diagonal_term(
+            self._core.matrices.add_diagonal_term(
                     mesh2.faces_centers, early_dot_product_normals, free_surface, K,
                     )
 
@@ -89,18 +89,18 @@ class LiangWuNoblesseGF(AbstractGreenFunction):
 
 
 class FinGreen3D(AbstractGreenFunction):
-    """Wrapper for the Fortran implementation of the finite depth Green function of [Liu et al.].
+    """Wrapper for the C++ implementation of the finite depth Green function of [Liu et al.].
 
     Uses the same implementation as Delhommeau() for the Rankine and reflected Rankine terms.
 
     """
     floating_point_precision = "float64"
 
-    fortran_core = import_module("capytaine.green_functions.Delhommeau_float64")
-    finite_depth_method_index = fortran_core.constants.fingreen3d_method
-    gf_singularities_index = fortran_core.constants.low_freq
+    _core = import_module("capytaine.green_functions.Delhommeau_float64")
+    finite_depth_method_index = _core.constants.fingreen3d_method
+    gf_singularities_index = _core.constants.low_freq
 
-    # Dummy arrays that won't actually be used by the fortran code.
+    # Dummy arrays that won't actually be used by the C++ core.
     prony_decomposition = np.zeros((1, 1))
     tabulation_nb_integration_points = 1
     tabulated_r_range = np.empty(1)
@@ -155,7 +155,7 @@ class FinGreen3D(AbstractGreenFunction):
             (collocation_points.shape[0], mesh2.nb_faces), early_dot_product=early_dot_product
         )
 
-        self.fortran_core.matrices.build_matrices(
+        self._core.matrices.build_matrices(
             collocation_points,  early_dot_product_normals,
             mesh2.vertices,      mesh2.faces,
             mesh2.faces_centers, mesh2.faces_normals,
@@ -170,7 +170,7 @@ class FinGreen3D(AbstractGreenFunction):
         )
 
         if diagonal_term_in_double_layer:
-            self.fortran_core.matrices.add_diagonal_term(
+            self._core.matrices.add_diagonal_term(
                     mesh2.faces_centers, early_dot_product_normals, free_surface, K,
                     )
 

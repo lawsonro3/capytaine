@@ -6,9 +6,7 @@ platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"]
 
 [dependencies]
 python = ">=3.9,<3.14"
-gfortran = "*"
 c-compiler = "*"
-fortran-compiler = "*"
 pkg-config = "*"
 ninja = "*"
 meson = ">=1.0.0"
@@ -20,13 +18,14 @@ xarray = "*"
 rich = "*"
 git = "*"
 pybind11 = "*"
+plotly = ">=6.6.0,<7"
+vtk = ">=9.6.0,<10"
 
 [pypi-dependencies]
 meson-python = ">=0.13"
 charset-normalizer = "*"
 
 [activation]
-env.FC = "$CONDA_PREFIX/bin/gfortran"
 env.CC = "$CONDA_PREFIX/bin/clang"
 
 [tasks]

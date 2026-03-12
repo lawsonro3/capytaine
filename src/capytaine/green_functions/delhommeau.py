@@ -4,6 +4,7 @@
 
 import os
 import logging
+import warnings
 from functools import lru_cache
 from importlib import import_module
 
@@ -69,7 +70,7 @@ class Delhommeau(AbstractGreenFunction):
         The method used to compute the finite depth Green function.
     finite_depth_prony_decomposition_method: string, optional
         The implementation of the Prony decomposition used to compute the
-        finite water_depth Green function. Accepted values: :code:`'fortran'`
+        finite water_depth Green function. Accepted values: :code:`'native'`
         for Nemoh's implementation (by default), :code:`'python'` for an
         experimental Python implementation.
         See :func:`find_best_exponential_decomposition`.
@@ -85,13 +86,13 @@ class Delhommeau(AbstractGreenFunction):
 
     Attributes
     ----------
-    fortran_core:
-        Compiled Fortran module with functions used to compute the Green
+    _core:
+        Compiled C++ (pybind11) module with functions used to compute the Green
         function.
     tabulation_grid_shape_index: int
     gf_singularities_index: int
     finite_depth_method_index: int
-        Integers passed to Fortran code to describe which method is used.
+        Integer enum values passed to the C++ core to select which method is used.
     tabulated_r_range: numpy.array of shape (tabulation_nr,) and type floating_point_precision
     tabulated_z_range: numpy.array of shape (tabulation_nz,) and type floating_point_precision
         Coordinates of the tabulation points.
@@ -116,28 +117,28 @@ class Delhommeau(AbstractGreenFunction):
                  gf_singularities=_default_parameters["gf_singularities"],
                  ):
 
-        self.fortran_core = import_module(f"capytaine.green_functions.Delhommeau_{floating_point_precision}")
+        self._core = import_module(f"capytaine.green_functions.Delhommeau_{floating_point_precision}")
 
         self.tabulation_grid_shape = tabulation_grid_shape
-        fortran_enum = {
-                'legacy': self.fortran_core.constants.legacy_grid,
-                'scaled_nemoh3': self.fortran_core.constants.scaled_nemoh3_grid,
+        _grid_enum = {
+                'legacy': self._core.constants.legacy_grid,
+                'scaled_nemoh3': self._core.constants.scaled_nemoh3_grid,
                               }
-        self.tabulation_grid_shape_index = fortran_enum[tabulation_grid_shape]
+        self.tabulation_grid_shape_index = _grid_enum[tabulation_grid_shape]
 
         self.gf_singularities = gf_singularities
-        self.gf_singularities_fortran_enum = {
-                'high_freq': self.fortran_core.constants.high_freq,
-                'low_freq': self.fortran_core.constants.low_freq,
-                'low_freq_with_rankine_part': self.fortran_core.constants.low_freq_with_rankine_part,
+        self._gf_singularities_enum = {
+                'high_freq': self._core.constants.high_freq,
+                'low_freq': self._core.constants.low_freq,
+                'low_freq_with_rankine_part': self._core.constants.low_freq_with_rankine_part,
                 }
 
         self.finite_depth_method = finite_depth_method
-        fortran_enum = {
-                'legacy': self.fortran_core.constants.legacy_finite_depth,
-                'newer': self.fortran_core.constants.newer_finite_depth,
+        _depth_enum = {
+                'legacy': self._core.constants.legacy_finite_depth,
+                'newer': self._core.constants.newer_finite_depth,
                               }
-        self.finite_depth_method_index = fortran_enum[finite_depth_method]
+        self.finite_depth_method_index = _depth_enum[finite_depth_method]
 
         self.floating_point_precision = floating_point_precision
         self.tabulation_nb_integration_points = tabulation_nb_integration_points
@@ -239,19 +240,19 @@ class Delhommeau(AbstractGreenFunction):
                                    tabulation_nz, tabulation_zmin,
                                    tabulation_nb_integration_points):
         LOG.warning("Precomputing tabulation, it may take a few seconds.")
-        self.tabulated_r_range = self.fortran_core.delhommeau_integrals.default_r_spacing(
+        self.tabulated_r_range = self._core.delhommeau_integrals.default_r_spacing(
                 tabulation_nr, tabulation_rmax, self.tabulation_grid_shape_index
                 )
-        self.tabulated_z_range = self.fortran_core.delhommeau_integrals.default_z_spacing(
+        self.tabulated_z_range = self._core.delhommeau_integrals.default_z_spacing(
                 tabulation_nz, tabulation_zmin, self.tabulation_grid_shape_index
                 )
-        self.tabulated_integrals = self.fortran_core.delhommeau_integrals.construct_tabulation(
+        self.tabulated_integrals = self._core.delhommeau_integrals.construct_tabulation(
                 self.tabulated_r_range, self.tabulated_z_range, tabulation_nb_integration_points,
                 )
 
     @property
     def all_tabulation_parameters(self):
-        """An alias meant to pass to the Fortran functions all the parameters controlling the tabulation in a single item."""
+        """An alias meant to pass to the C++ core functions all the parameters controlling the tabulation in a single item."""
         return (self.tabulation_nb_integration_points, self.tabulation_grid_shape_index,
                 self.tabulated_r_range, self.tabulated_z_range, self.tabulated_integrals)
 
@@ -259,10 +260,10 @@ class Delhommeau(AbstractGreenFunction):
     def find_best_exponential_decomposition(self, dimensionless_wavenumber, *, method=None):
         """Compute the decomposition of a part of the finite water_depth Green function as a sum of exponential functions.
 
-        Two implementations are available: the legacy Fortran implementation from Nemoh and a newer one written in Python.
+        Two implementations are available: the native C++ implementation (ported from Nemoh) and a newer one written in Python.
         For some still unexplained reasons, the two implementations do not always give the exact same result.
-        Until the problem is better understood, the Fortran implementation is the default one, to ensure consistency with Nemoh.
-        The Fortran version is also significantly faster...
+        Until the problem is better understood, the native implementation is the default one, to ensure consistency with Nemoh.
+        The native version is also significantly faster...
 
         Results are cached.
 
@@ -271,7 +272,8 @@ class Delhommeau(AbstractGreenFunction):
         dimensionless_wavenumber: float
             dimensionless wavenumber: :math:`kh`
         method: str, optional
-            "python" or "fortran". If not provided, uses self.finite_depth_prony_decomposition_method.
+            "python" or "native" (or deprecated "fortran" alias for "native").
+            If not provided, uses self.finite_depth_prony_decomposition_method.
 
         Returns
         -------
@@ -312,15 +314,21 @@ class Delhommeau(AbstractGreenFunction):
                     f"for kh={dimensionless_wavenumber}"
                 ) from e
 
-        elif method.lower() == 'fortran':
+        elif method.lower() in ('native', 'fortran'):
+            if method.lower() == 'fortran':
+                warnings.warn(
+                    "The 'fortran' method name is deprecated, use 'native' instead.",
+                    FutureWarning,
+                    stacklevel=2,
+                )
             if kh > 1e5:
-                raise NotImplementedError("Fortran implementation of the Prony decomposition does not support infinite frequency")
+                raise NotImplementedError("Native implementation of the Prony decomposition does not support infinite frequency")
             omega2_h_over_g = kh*np.tanh(kh)
-            nexp, pr_d = self.fortran_core.old_prony_decomposition.lisc(omega2_h_over_g, kh)
+            nexp, pr_d = self._core.old_prony_decomposition.lisc(omega2_h_over_g, kh)
             return pr_d[0:2, :nexp]
 
         else:
-            raise ValueError(f"Unrecognized name for the Prony decomposition method: {repr(method)}. Expected 'python' or 'fortran'.")
+            raise ValueError(f"Unrecognized name for the Prony decomposition method: {repr(method)}. Expected 'python' or 'native'.")
 
     def evaluate_rankine_only(
             self,
@@ -363,7 +371,7 @@ class Delhommeau(AbstractGreenFunction):
             (collocation_points.shape[0], mesh2.nb_faces), early_dot_product
         )
 
-        self.fortran_core.matrices.add_rankine_term_only(
+        self._core.matrices.add_rankine_term_only(
                 collocation_points,  early_dot_product_normals,
                 mesh2.vertices,      mesh2.faces,
                 mesh2.faces_centers, mesh2.faces_normals,
@@ -374,7 +382,7 @@ class Delhommeau(AbstractGreenFunction):
 
         if diagonal_term_in_double_layer:
             n = min(K.shape[0], K.shape[1])
-            self.fortran_core.matrices.add_diagonal_term(
+            self._core.matrices.add_diagonal_term(
                     mesh2.faces_centers[:n, :], early_dot_product_normals, np.inf, K,
                     )
 
@@ -476,15 +484,15 @@ class Delhommeau(AbstractGreenFunction):
             )
         else:
             gf_singularities = self.gf_singularities
-        gf_singularities_index = self.gf_singularities_fortran_enum[gf_singularities]
+        gf_singularities_index = self._gf_singularities_enum[gf_singularities]
 
         if water_depth == np.inf:
-            prony_decomposition = np.zeros((1, 1))  # Dummy array that won't actually be used by the fortran code.
+            prony_decomposition = np.zeros((1, 1))  # Dummy array that won't actually be used by the C++ core.
         else:
             prony_decomposition = self.find_best_exponential_decomposition(wavenumber*water_depth)
 
-        # Main call to Fortran code
-        self.fortran_core.matrices.build_matrices(
+        # Main call to C++ core
+        self._core.matrices.build_matrices(
             collocation_points,  early_dot_product_normals,
             mesh2.vertices,      mesh2.faces,
             mesh2.faces_centers, mesh2.faces_normals,
@@ -499,7 +507,7 @@ class Delhommeau(AbstractGreenFunction):
 
         if diagonal_term_in_double_layer:
             n = min(K.shape[0], K.shape[1])
-            self.fortran_core.matrices.add_diagonal_term(
+            self._core.matrices.add_diagonal_term(
                     mesh2.faces_centers[:n, :], early_dot_product_normals, free_surface, K,
                     )
 

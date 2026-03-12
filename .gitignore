@@ -7,6 +7,10 @@ docs/developer_manual/api/*.rst
 .vscode/
 *.ogv
 
+# Generated artifacts (safety net)
+*.html
+*_timing.json
+
 # Created by https://www.gitignore.io/api/python,fortran
 
 ### Fortran ###
